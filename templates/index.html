@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Layout</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg:      #121212;
+      --sidebar: #1a1a1a;
+      --border:  #2e2e2e;
+      --text:    #cccccc;
+      --muted:   #555555;
+      --accent:  #4a9eff;
+      --danger:  #ff4a4a;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: monospace;
+    }
+
+    .wrapper {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ── LEFT COLUMN ── */
+    .col-sidebar {
+      width: 25%;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 1.25rem;
+      gap: 1rem;
+      overflow: hidden;
+    }
+
+    /* Add form */
+    .add-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+
+    .add-form input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: monospace;
+      font-size: 0.8rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 3px;
+      width: 100%;
+      outline: none;
+    }
+
+    .add-form input:focus {
+      border-color: var(--accent);
+    }
+
+    .add-form input[type="number"]::-webkit-inner-spin-button {
+      opacity: 0.3;
+    }
+
+    .add-form button {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: monospace;
+      font-size: 0.8rem;
+      padding: 0.35rem 0.5rem;
+      border-radius: 3px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .add-form button:hover {
+      background: rgba(74, 158, 255, 0.1);
+    }
+
+    .error-msg {
+      font-size: 0.72rem;
+      color: var(--danger);
+      min-height: 1rem;
+    }
+
+    /* Entry list */
+    .entry-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .entry-list::-webkit-scrollbar { width: 4px; }
+    .entry-list::-webkit-scrollbar-track { background: transparent; }
+    .entry-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .entry-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.5rem 0.6rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      position: relative;
+    }
+
+    .entry-item:hover { border-color: var(--muted); }
+
+    .entry-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+    }
+
+    .entry-label { color: var(--muted); }
+    .entry-value { color: var(--text); }
+    .entry-value.total { color: var(--accent); }
+
+    .btn-remove {
+      position: absolute;
+      top: 0.4rem;
+      right: 0.4rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-family: monospace;
+      font-size: 0.75rem;
+      cursor: pointer;
+      padding: 0;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+
+    .btn-remove:hover { color: var(--danger); }
+
+    /* ── RIGHT COLUMN ── */
+    .col-main {
+      width: 75%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #clock {
+      font-size: clamp(2.5rem, 6vw, 5rem);
+      letter-spacing: 0.05em;
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+
+  <!-- LEFT: list manager -->
+  <aside class="col-sidebar">
+
+    <div class="add-form">
+      <input type="datetime-local" id="inp-datetime" />
+      <input type="number" id="inp-amount" placeholder="Amount (€)" min="0" step="0.5" />
+      <div class="error-msg" id="error-msg"></div>
+      <button onclick="addEntry()">+ Add</button>
+    </div>
+
+    <ul class="entry-list" id="entry-list"></ul>
+
+  </aside>
+
+  <!-- RIGHT: clock -->
+  <main class="col-main">
+    <span id="clock">00:00:00</span>
+  </main>
+
+</div>
+
+<script>
+  /* ── Clock ── */
+  function tick() {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    const ss = String(now.getSeconds()).padStart(2, '0');
+    document.getElementById('clock').textContent = `${hh}:${mm}:${ss}`;
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  /* ── Entry list ── */
+  let entries = [];
+  let nextId  = 0;
+
+  function showError(msg) {
+    document.getElementById('error-msg').textContent = msg;
+  }
+
+  function addEntry() {
+    showError('');
+
+    const dtVal     = document.getElementById('inp-datetime').value;
+    const amountVal = document.getElementById('inp-amount').value;
+
+    if (!dtVal)           return showError('datetime required');
+    if (amountVal === '') return showError('amount required');
+
+    const amount = parseFloat(amountVal);
+    if (isNaN(amount) || amount < 0) return showError('invalid amount');
+    if ((amount * 2) % 1 !== 0)      return showError('max precision: €0.50');
+
+    const total = Math.round(amount * 36); // integer hours
+
+    entries.push({ id: nextId++, datetime: dtVal, amount, total });
+    renderList();
+
+    document.getElementById('inp-datetime').value = '';
+    document.getElementById('inp-amount').value   = '';
+  }
+
+  function removeEntry(id) {
+    entries = entries.filter(e => e.id !== id);
+    renderList();
+  }
+
+  function formatDatetime(dt) {
+    const [date, time] = dt.split('T');
+    const [y, m, d]    = date.split('-');
+    return `${d}.${m}.${y} ${time}`;
+  }
+
+  function renderList() {
+    const ul = document.getElementById('entry-list');
+    ul.innerHTML = '';
+    entries.forEach(e => {
+      const li = document.createElement('li');
+      li.className = 'entry-item';
+      li.innerHTML = `
+        <button class="btn-remove" onclick="removeEntry(${e.id})">✕</button>
+        <div class="entry-row">
+          <span class="entry-label">datetime</span>
+          <span class="entry-value">${formatDatetime(e.datetime)}</span>
+        </div>
+        <div class="entry-row">
+          <span class="entry-label">amount</span>
+          <span class="entry-value">€${e.amount.toFixed(2)}</span>
+        </div>
+        <div class="entry-row">
+          <span class="entry-label">total</span>
+          <span class="entry-value total">${e.total}h</span>
+        </div>
+      `;
+      ul.appendChild(li);
+    });
+  }
+
+  /* Allow Enter key to submit */
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') addEntry();
+  });
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
